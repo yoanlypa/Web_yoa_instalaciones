@@ -16,7 +16,7 @@ export default function CityPage({ city }) {
   return (
     <>
       <Header />
-      <main>
+      <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero city={city} />
         <ServicesMarquee />
         <CityLinks city={city} />

@@ -4,10 +4,14 @@ import Link from "next/link";
 import { siteConfig, reviews } from "@/lib/site-config";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useLanguage } from "@/lib/language-context";
+import { translations } from "@/lib/translations";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
+import { T, LangScript } from "@/components/PrePaintText";
 import { DigitalServiceCards } from "@/components/DigitalServices";
 import BrowserMock3D from "@/components/BrowserMock3D";
 import Reveal3D from "@/components/fx/Reveal3D";
+
+const en = translations.en;
 
 export default function WebServicesPage() {
   const { t } = useLanguage();
@@ -21,19 +25,24 @@ export default function WebServicesPage() {
         <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 py-24 sm:py-28 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-6">
           <span className="rounded-full border border-brand-400/40 bg-brand-400/10 px-4 py-1 text-xs font-semibold tracking-wide text-brand-300 uppercase">
-            {w.badge}
+            <T en={en.webPage.badge}>{w.badge}</T>
           </span>
-          <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl">{w.title}</h1>
-          <p className="max-w-xl text-lg text-stone-300">{w.subtitle}</p>
+          <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl">
+            <T en={en.webPage.title}>{w.title}</T>
+          </h1>
+          <p className="max-w-xl text-lg text-stone-300">
+            <T en={en.webPage.subtitle}>{w.subtitle}</T>
+          </p>
           <a
             href={waWeb}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105"
+            className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg transition-transform hover:scale-105"
           >
             <WhatsAppIcon className="h-5 w-5" />
-            {t.digital.ctaWhatsapp}
+            <T en={en.digital.ctaWhatsapp}>{t.digital.ctaWhatsapp}</T>
           </a>
+          <LangScript />
           </div>
           <BrowserMock3D googleLabel={t.digital.mockGoogle} />
         </div>
@@ -81,8 +90,8 @@ export default function WebServicesPage() {
             </Link>
           </div>
           <figure className="rounded-2xl border border-white/10 bg-white/5 p-6">
-            <p className="text-amber-400" aria-label="5 de 5 estrellas">★★★★★</p>
-            <blockquote className="mt-3 text-stone-200">&ldquo;{reviews[0].text}&rdquo;</blockquote>
+            <p className="text-amber-400" role="img" aria-label={t.reviews.stars(5)}>★★★★★</p>
+            <blockquote lang={reviews[0].lang ?? "es"} className="mt-3 text-stone-200">&ldquo;{reviews[0].text}&rdquo;</blockquote>
             <figcaption className="mt-3 text-sm font-semibold text-white">{reviews[0].author} · Taskia</figcaption>
           </figure>
         </div>
@@ -114,7 +123,7 @@ export default function WebServicesPage() {
             href={waWeb}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105"
+            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg transition-transform hover:scale-105"
           >
             <WhatsAppIcon className="h-5 w-5" />
             {t.digital.ctaWhatsapp}

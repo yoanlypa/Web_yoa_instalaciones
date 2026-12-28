@@ -4,9 +4,9 @@ import { reviews, siteConfig } from "@/lib/site-config";
 import { useLanguage } from "@/lib/language-context";
 import Reveal3D from "@/components/fx/Reveal3D";
 
-function Stars({ rating }) {
+function Stars({ rating, label }) {
   return (
-    <div className="flex gap-0.5 text-amber-500" aria-label={`${rating} de 5 estrellas`}>
+    <div className="flex gap-0.5 text-amber-500" role="img" aria-label={label}>
       {Array.from({ length: 5 }).map((_, i) => (
         <svg key={i} viewBox="0 0 20 20" className="h-4 w-4" fill={i < rating ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1">
           <path d="M10 1.5l2.6 5.27 5.82.85-4.21 4.1.99 5.79L10 14.9l-5.2 2.61.99-5.79-4.21-4.1 5.82-.85L10 1.5z" />
@@ -44,8 +44,8 @@ export default function Reviews() {
               tilt={12 + (i % 3) * 4}
               className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
             >
-              <Stars rating={review.rating} />
-              <p className="text-sm text-stone-600">&ldquo;{review.text}&rdquo;</p>
+              <Stars rating={review.rating} label={t.reviews.stars(review.rating)} />
+              <p lang={review.lang ?? "es"} className="text-sm text-stone-600">&ldquo;{review.text}&rdquo;</p>
               <p className="mt-auto text-sm font-semibold text-stone-900">{review.author}</p>
             </Reveal3D>
           ))}

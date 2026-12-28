@@ -8,7 +8,24 @@ import * as THREE from "three";
   - progressRef.current (0 → 1) llega desde el Hero según el scroll.
   - Las piezas empiezan "explotadas" (como en un plano de montaje) y vuelan a su sitio.
   - Al final se enciende la tira LED y aparecen los objetos decorativos.
+
+  Rendimiento: solo dibuja cuando hace falta. El scroll o el ratón la "despiertan"
+  y, tras unos segundos sin interacción, se detiene por completo hasta la siguiente.
+  Si el dispositivo no da la talla baja la calidad sola y, como último recurso,
+  avisa con onFail para que el Hero muestre las imágenes fijas.
 */
+
+// Movimiento de reposo antes de pararse. Menos de 5 s en total (criterio 2.2.2 de WCAG).
+const IDLE_MS = 3200;
+
+// Calidad de mayor a menor: resolución máxima y tamaño del mapa de sombras
+const QUALITY = [
+  { dpr: 1.5, shadow: 1024 },
+  { dpr: 1, shadow: 512 },
+];
+const SLOW_FRAME_MS = [50, 80]; // por encima de esto (mediana), se baja al nivel siguiente
+const SAMPLE_FRAMES = 24;
+const UNUSABLE_FRAME_MS = 200; // aquí no se espera más: imágenes fijas directamente
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -54,28 +71,29 @@ function woodTexture(base = "#b98552", grain = "#8a5a32") {
   return tex;
 }
 
-export default function AssemblyScene({ progressRef, className = "" }) {
+export default function AssemblyScene({ progressRef, onReady, onFail, className = "" }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isSmall = window.matchMedia("(max-width: 768px)").matches;
 
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
     } catch {
-      return; // Sin WebGL: el hero sigue funcionando con su fondo
+      onFail?.(); // Sin WebGL por hardware: el Hero se queda con las imágenes fijas
+      return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 1.75));
+    let level = 0;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[level].dpr));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     mount.appendChild(renderer.domElement);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -89,7 +107,7 @@ export default function AssemblyScene({ progressRef, className = "" }) {
     const key = new THREE.DirectionalLight("#ffe2bf", 2.4);
     key.position.set(4, 6, 5);
     key.castShadow = true;
-    key.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
+    key.shadow.mapSize.setScalar(QUALITY[level].shadow);
     key.shadow.camera.left = -4;
     key.shadow.camera.right = 4;
     key.shadow.camera.top = 4;
@@ -226,38 +244,96 @@ export default function AssemblyScene({ progressRef, className = "" }) {
     const onPointer = (e) => {
       pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
       pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      wake();
     };
-    if (!reduceMotion) window.addEventListener("pointermove", onPointer, { passive: true });
+
+    // Bucle de dibujo bajo demanda
+    let shown = 0;
+    let raf = 0;
+    let ready = false;
+    let visible = true;
+    let disposed = false;
+    let time = 0; // reloj de la escena: solo avanza mientras hay movimiento
+    let energy = 1; // 1 = movimiento normal, 0 = en reposo
+    let last = 0;
+    let lastWake = performance.now();
+    let samples = [];
+
+    function start() {
+      if (raf || !ready || !visible || disposed) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      samples = [];
+    }
+    function wake() {
+      lastWake = performance.now();
+      start();
+    }
+
+    // Si va a tirones, menos calidad; si aun así no puede, imágenes fijas
+    function watchSpeed(ms) {
+      samples.push(ms);
+      const hopeless = samples.length >= 4 && Math.min(...samples) > UNUSABLE_FRAME_MS;
+      if (samples.length < SAMPLE_FRAMES && !hopeless) return;
+      const median = samples.sort((x, y) => x - y)[samples.length >> 1];
+      samples = [];
+      if (median < SLOW_FRAME_MS[level]) return;
+      if (hopeless || level === QUALITY.length - 1) {
+        stop();
+        ready = false;
+        onFail?.();
+        return;
+      }
+      level += 1;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[level].dpr));
+      key.shadow.mapSize.setScalar(QUALITY[level].shadow);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+      resize();
+    }
 
     // Tamaño
-    const resize = () => {
+    function resize() {
       const w = mount.clientWidth || 1;
       const h = mount.clientHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-    };
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
-    resize();
+      if (ready) draw();
+    }
 
-    // Solo animar cuando se ve
-    let visible = true;
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
-    io.observe(mount);
-
-    let shown = reduceMotion ? 1 : 0;
-    let raf = 0;
-    const clock = new THREE.Clock();
     const tmpQ = new THREE.Quaternion();
     const idQ = new THREE.Quaternion();
 
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      if (!visible) return;
-      const t = clock.getElapsedTime();
-      const target = reduceMotion ? 1 : clamp(progressRef?.current ?? 0);
-      shown += (target - shown) * 0.085; // suavizado
+    function frame(now) {
+      raf = 0;
+      const ms = last ? now - last : 0;
+      last = now;
+      if (ms) watchSpeed(ms);
+      if (!ready) return;
+
+      const dt = Math.min(ms || 16.7, 50) / 1000;
+      const k = dt * 60; // mismo suavizado en pantallas de 60, 90 o 120 Hz
+      const target = clamp(progressRef?.current ?? 0);
+      const idle = now - lastWake > IDLE_MS;
+      energy += ((idle ? 0 : 1) - energy) * (1 - Math.pow(0.95, k));
+      time += dt * energy;
+      shown += (target - shown) * (1 - Math.pow(1 - 0.085, k));
+      pointer.x += (pointer.tx - pointer.x) * (1 - Math.pow(0.95, k));
+      pointer.y += (pointer.ty - pointer.y) * (1 - Math.pow(0.95, k));
+
+      const settled = idle && energy < 0.01 && Math.abs(target - shown) < 0.0005;
+      if (settled) shown = target;
+      draw();
+      if (!settled && visible) raf = requestAnimationFrame(frame);
+    }
+
+    function draw() {
+      const t = time;
       const p = shown;
 
       pieces.forEach((pc) => {
@@ -295,8 +371,6 @@ export default function AssemblyScene({ progressRef, className = "" }) {
       dust.position.y = Math.sin(t * 0.3) * 0.08;
 
       // Cámara: de vista "plano de montaje" en picado a vista frontal
-      pointer.x += (pointer.tx - pointer.x) * 0.05;
-      pointer.y += (pointer.ty - pointer.y) * 0.05;
       const aspect = camera.aspect;
       const radius = aspect < 0.8 ? 9.6 : aspect < 1.2 ? 8 : 6.6;
       const theta = THREE.MathUtils.lerp(0.95, 0.32, easeInOut(p)) + pointer.x * 0.22;
@@ -304,15 +378,39 @@ export default function AssemblyScene({ progressRef, className = "" }) {
       camera.position.set(Math.sin(theta) * radius, camY, Math.cos(theta) * radius);
       camera.lookAt(0, 0.05 + (1 - p) * 0.35, 0);
 
-      if (!reduceMotion) unit.rotation.y = Math.sin(t * 0.35) * 0.04;
+      unit.rotation.y = Math.sin(t * 0.35) * 0.04;
 
       renderer.render(scene, camera);
-    };
-    frame();
+    }
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(mount);
+    resize();
+
+    // Fuera de pantalla no se dibuja nada
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) wake();
+      else stop();
+    });
+    io.observe(mount);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("scroll", wake, { passive: true });
+
+    // Prepara los materiales sin bloquear la página y, cuando están, enseña el primer fotograma
+    renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+      if (disposed) return;
+      ready = true;
+      draw();
+      onReady?.();
+      wake();
+    });
 
     return () => {
-      cancelAnimationFrame(raf);
+      disposed = true;
+      stop();
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("scroll", wake);
       ro.disconnect();
       io.disconnect();
       scene.traverse((o) => {
@@ -322,7 +420,7 @@ export default function AssemblyScene({ progressRef, className = "" }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [progressRef]);
+  }, [progressRef, onReady, onFail]);
 
   return <div ref={mountRef} className={className} aria-hidden="true" />;
 }

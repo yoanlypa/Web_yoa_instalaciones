@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <>
       <Header />
-      <main>
+      <main id="contenido" tabIndex={-1} className="outline-none">
         <WebServicesPage />
       </main>
       <Footer />

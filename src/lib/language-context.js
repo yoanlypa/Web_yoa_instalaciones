@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore, useCallback } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, useCallback } from "react";
 import { translations } from "@/lib/translations";
 
 const STORAGE_KEY = "yoa-lang";
@@ -44,6 +44,11 @@ const LanguageContext = createContext(null);
 export function LanguageProvider({ children }) {
   const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const setLang = useCallback((next) => setStoreLang(next), []);
+
+  // Para que los lectores de pantalla pronuncien la página en el idioma elegido
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t: translations[lang] }}>

@@ -45,7 +45,7 @@ export default function BrowserMock3D({ label = "tunegocio.com", googleLabel = "
           <div className="rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 p-5 [transform:translateZ(40px)]">
             <div className="h-3 w-2/3 rounded bg-stone-950/70" />
             <div className="mt-2 h-2 w-1/2 rounded bg-stone-950/40" />
-            <div className="mt-4 inline-block rounded-full bg-[#25D366] px-3 py-1 text-[10px] font-bold text-white">WhatsApp</div>
+            <div className="mt-4 inline-block rounded-full bg-[#25D366] px-3 py-1 text-[10px] font-bold text-stone-950">WhatsApp</div>
           </div>
           <div className="grid grid-cols-3 gap-3 [transform:translateZ(20px)]">
             {[0, 1, 2].map((i) => (

@@ -5,6 +5,9 @@
   --foreground: #1c1917;
 }
 
+/* Pantalla ancha y con altura de sobra (en portátiles la ventana suele ser baja) */
+@custom-variant tall (@media (min-width: 64rem) and (min-height: 52rem));
+
 @theme {
   --color-brand-50: #f4f7f2;
   --color-brand-100: #e6ede1;
@@ -23,7 +26,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 body {
@@ -33,6 +35,12 @@ body {
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Foco bien visible al navegar con el teclado */
+:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -77,6 +85,10 @@ html {
 }
 .marquee-track {
   animation: marquee 38s linear infinite;
+}
+.marquee-track[data-paused="true"],
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

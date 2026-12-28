@@ -5,8 +5,8 @@ export const siteConfig = {
     "Montador de muebles e instalador en Málaga capital, Fuengirola, Mijas y alrededores: montaje de muebles, lámparas, ventiladores de techo, tendederos y grifos. Pide tu presupuesto por WhatsApp.",
   whatsappNumber: "34603379870",
   phoneDisplay: "+34 603 37 98 70",
-  instagramUrl: "https://instagram.com/",
-  facebookUrl: "https://facebook.com/",
+  instagramUrl: "https://www.instagram.com/yoainstalaciones/",
+  facebookUrl: "", // si está vacío, el icono no se muestra
   taskiaUrl: "https://www.taskia.es/t/496139",
   location: "España",
 };
@@ -87,6 +87,7 @@ export const reviews = [
   {
     author: "Ghadeer A.",
     rating: 5,
+    lang: "en",
     text: "Yoanly deserves more than 5 stars.. he's so professional and polite.. I highly recommend him.. thank you so much Yoanly.",
   },
   {

@@ -16,7 +16,9 @@ export default function Contact() {
           <p className="mt-3 max-w-md text-stone-300">{t.contact.subtitle}</p>
           <p className="mt-6 text-sm text-stone-400">
             {t.contact.phoneNotePrefix}{" "}
-            <span className="font-semibold text-white">{siteConfig.phoneDisplay}</span>.
+            <a href={`tel:+${siteConfig.whatsappNumber}`} className="font-semibold text-white underline-offset-4 hover:underline">
+              {siteConfig.phoneDisplay}
+            </a>.
           </p>
         </div>
 

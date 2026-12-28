@@ -3,13 +3,14 @@
 import { useLanguage } from "@/lib/language-context";
 
 export default function LanguageSwitcher() {
-  const { lang, setLang } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
 
   return (
-    <div className="flex items-center gap-1 rounded-full border border-white/15 p-1">
+    <div role="group" aria-label={t.nav.language} className="flex items-center gap-1 rounded-full border border-white/15 p-1">
       <button
         type="button"
         onClick={() => setLang("es")}
+        lang="es"
         aria-label="Español"
         aria-pressed={lang === "es"}
         className={`flex h-7 w-7 items-center justify-center rounded-full text-base transition-opacity ${
@@ -21,6 +22,7 @@ export default function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setLang("en")}
+        lang="en"
         aria-label="English"
         aria-pressed={lang === "en"}
         className={`flex h-7 w-7 items-center justify-center rounded-full text-base transition-opacity ${

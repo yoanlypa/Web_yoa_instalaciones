@@ -1,9 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
+import { imageSize } from "image-size";
 import { gallery } from "@/lib/site-config";
 
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
 const VIDEO = /\.(mp4|webm|mov)$/i;
+
+// Proporción ancho/alto de la foto, para pedir a cada pantalla el tamaño justo
+function ratioOf(file) {
+  try {
+    const { width, height, orientation = 1 } = imageSize(fs.readFileSync(file));
+    return orientation >= 5 ? height / width : width / height;
+  } catch {
+    return 4 / 3;
+  }
+}
 
 // Lee automáticamente todas las fotos/vídeos de public/images/trabajos.
 // - Las que están descritas en site-config.js usan ese texto (es/en).
@@ -36,5 +47,7 @@ export function getGallery() {
       };
     });
 
-  return [...described, ...extra];
+  return [...described, ...extra].map((item) =>
+    item.type === "image" ? { ...item, ratio: ratioOf(path.join(dir, path.basename(item.src))) } : item
+  );
 }

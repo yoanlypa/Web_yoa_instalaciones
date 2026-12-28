@@ -19,7 +19,7 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
         <ServicesMarquee />
         <Gallery items={getGallery()} />

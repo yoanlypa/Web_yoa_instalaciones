@@ -1,22 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { siteConfig } from "@/lib/site-config";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useLanguage } from "@/lib/language-context";
+import { translations } from "@/lib/translations";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
+import HeroScene from "@/components/HeroScene";
+import { T, LangScript } from "@/components/PrePaintText";
 
-// La escena 3D solo se carga en el navegador y en un bloque aparte (no frena la carga inicial)
-const AssemblyScene = dynamic(() => import("@/components/three/AssemblyScene"), { ssr: false });
+// En las páginas de zona el texto se adapta a la ciudad; en la home queda igual
+function heroTexts(lang, city) {
+  const t = translations[lang];
+  return {
+    ...t.hero,
+    badge: city ? t.cityIntro.badge(city.name) : t.hero.badge,
+    title: city ? t.cityIntro.title(city.name) : t.hero.title,
+    subtitle: city ? city.intro[lang] : t.hero.subtitle,
+    ctaPrimary: city ? t.cityIntro.ctaPrimary(city.name) : t.hero.ctaPrimary,
+  };
+}
 
 export default function Hero({ city } = {}) {
   const { t, lang } = useLanguage();
-  // En las páginas de zona el texto se adapta a la ciudad; en la home queda igual
-  const badge = city ? t.cityIntro.badge(city.name) : t.hero.badge;
-  const title = city ? t.cityIntro.title(city.name) : t.hero.title;
-  const subtitle = city ? city.intro[lang] : t.hero.subtitle;
-  const ctaPrimary = city ? t.cityIntro.ctaPrimary(city.name) : t.hero.ctaPrimary;
+  const tx = heroTexts(lang, city);
+  const en = heroTexts("en", city);
   const waMessage = city
     ? t.cityIntro.whatsappMessage(siteConfig.businessName, city.name)
     : t.hero.whatsappMessage(siteConfig.businessName);
@@ -57,8 +65,9 @@ export default function Hero({ city } = {}) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_35%,rgba(133,160,119,0.24),transparent_60%)]" />
         <div className="blueprint absolute inset-0 opacity-[0.07]" />
 
-        <AssemblyScene
+        <HeroScene
           progressRef={progressRef}
+          stage={stage}
           className="absolute inset-x-0 top-[8%] h-[52%] lg:inset-y-0 lg:top-0 lg:left-[36%] lg:h-full"
         />
 
@@ -67,48 +76,51 @@ export default function Hero({ city } = {}) {
         <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-14 lg:justify-center lg:pb-0">
           <div className="max-w-xl">
             <span className="inline-block rounded-full border border-brand-400/40 bg-brand-400/10 px-4 py-1 text-xs font-semibold tracking-wide text-brand-300 uppercase">
-              {badge}
+              <T en={en.badge}>{tx.badge}</T>
             </span>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-6xl">
-              {title}
+              <T en={en.title}>{tx.title}</T>
             </h1>
-            <p className="mt-5 max-w-lg text-base text-stone-300 sm:text-lg">{subtitle}</p>
+            <p className="mt-5 max-w-lg text-base text-stone-300 sm:text-lg">
+              <T en={en.subtitle}>{tx.subtitle}</T>
+            </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href={whatsappLink(waMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-900/30 transition-transform hover:scale-105"
+                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg shadow-green-900/30 transition-transform hover:scale-105"
               >
                 <WhatsAppIcon className="h-5 w-5" />
-                {ctaPrimary}
+                <T en={en.ctaPrimary}>{tx.ctaPrimary}</T>
               </a>
               <a
                 href="#trabajos"
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/10"
               >
-                {t.hero.ctaSecondary}
+                <T en={en.ctaSecondary}>{tx.ctaSecondary}</T>
               </a>
             </div>
             <a
               href="/webs-para-negocios"
               className="mt-5 inline-block text-sm font-medium text-brand-300 underline-offset-4 hover:underline"
             >
-              {t.hero.digitalLink}
+              <T en={en.digitalLink}>{tx.digitalLink}</T>
             </a>
           </div>
 
-          {/* Fases del montaje, ligadas al scroll */}
-          <div className="mt-8 max-w-xl lg:absolute lg:bottom-10 lg:left-5 lg:mt-0">
+          {/* Fases del montaje, ligadas al scroll. Solo van ancladas abajo si la ventana es alta; si no, taparían el enlace */}
+          <div className="mt-8 max-w-xl tall:absolute tall:bottom-10 tall:left-5 tall:mt-0">
             <ol className="flex gap-5 text-xs font-semibold tracking-wide uppercase">
-              {t.hero.stages.map((label, i) => (
+              {tx.stages.map((label, i) => (
                 <li
                   key={label}
-                  className={`transition-colors duration-500 ${i <= stage ? "text-brand-300" : "text-stone-500"}`}
+                  aria-current={i === stage ? "step" : undefined}
+                  className={`transition-colors duration-500 ${i <= stage ? "text-brand-300" : "text-stone-400"}`}
                 >
                   <span className="mr-1.5 tabular-nums">0{i + 1}</span>
-                  {label}
+                  <T en={en.stages[i]}>{label}</T>
                 </li>
               ))}
             </ol>
@@ -116,8 +128,9 @@ export default function Hero({ city } = {}) {
               <div ref={barRef} className="h-full origin-left bg-brand-400" style={{ transform: "scaleX(0)" }} />
             </div>
             <p className={`mt-3 text-xs text-stone-400 transition-opacity duration-500 ${stage === 0 ? "opacity-100" : "opacity-0"}`}>
-              {t.hero.scrollHint} ↓
+              <T en={en.scrollHint}>{tx.scrollHint}</T> ↓
             </p>
+            <LangScript />
           </div>
         </div>
       </div>

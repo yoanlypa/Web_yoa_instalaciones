@@ -8,6 +8,10 @@ export const translations = {
       digital: "Webs para negocios",
       contacto: "Contacto",
       menu: "Menú",
+      main: "Principal",
+      home: "inicio",
+      skip: "Saltar al contenido",
+      language: "Idioma",
     },
     hero: {
       badge: "Trabajos de manitas",
@@ -34,6 +38,8 @@ export const translations = {
       next: "Foto siguiente",
     },
     services: {
+      pause: "Pausar la cinta de servicios",
+      play: "Reanudar la cinta de servicios",
       title: "Servicios",
       subtitle: "Del pequeño arreglo a la instalación a medida. Esto es lo que puedo hacer por ti.",
     },
@@ -41,6 +47,7 @@ export const translations = {
       title: "Reseñas de clientes",
       subtitle: "Opiniones reales de trabajos realizados a través de Taskia.",
       cta: "Ver más reseñas en Taskia",
+      stars: (n) => `${n} de 5 estrellas`,
     },
     about: {
       title: "Sobre nosotros",
@@ -148,6 +155,10 @@ export const translations = {
       digital: "Websites for businesses",
       contacto: "Contact",
       menu: "Menu",
+      main: "Main",
+      home: "home",
+      skip: "Skip to content",
+      language: "Language",
     },
     hero: {
       badge: "Handyman work",
@@ -174,6 +185,8 @@ export const translations = {
       next: "Next photo",
     },
     services: {
+      pause: "Pause the services ticker",
+      play: "Resume the services ticker",
       title: "Services",
       subtitle: "From a small fix to a custom installation. Here's what I can do for you.",
     },
@@ -181,6 +194,7 @@ export const translations = {
       title: "Customer reviews",
       subtitle: "Real reviews from jobs completed through Taskia.",
       cta: "See more reviews on Taskia",
+      stars: (n) => `${n} out of 5 stars`,
     },
     about: {
       title: "About us",

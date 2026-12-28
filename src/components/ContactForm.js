@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { siteConfig } from "@/lib/site-config";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useLanguage } from "@/lib/language-context";
@@ -27,6 +27,9 @@ export default function ContactForm() {
   const { t } = useLanguage();
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
+  const nombreRef = useRef(null);
+  const detallesRef = useRef(null);
+  const falta = (campo) => Boolean(error) && !form[campo].trim();
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -38,6 +41,8 @@ export default function ContactForm() {
 
     if (!form.nombre.trim() || !form.detalles.trim()) {
       setError(t.form.error);
+      // Lleva el cursor al primer campo que falta
+      (form.nombre.trim() ? detallesRef : nombreRef).current?.focus();
       return;
     }
 
@@ -47,18 +52,23 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="sm:col-span-1">
         <label htmlFor="nombre" className="mb-1 block text-sm font-medium text-stone-700">
           {t.form.nombre}
         </label>
         <input
           id="nombre"
+          ref={nombreRef}
+          required
+          aria-invalid={falta("nombre")}
+          aria-describedby={falta("nombre") ? "form-error" : undefined}
+          autoComplete="name"
           name="nombre"
           type="text"
           value={form.nombre}
           onChange={handleChange}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600"
           placeholder={t.form.nombrePlaceholder}
         />
       </div>
@@ -69,11 +79,12 @@ export default function ContactForm() {
         </label>
         <input
           id="telefono"
+          autoComplete="tel"
           name="telefono"
           type="tel"
           value={form.telefono}
           onChange={handleChange}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600"
           placeholder={t.form.telefonoPlaceholder}
         />
       </div>
@@ -88,7 +99,7 @@ export default function ContactForm() {
           type="text"
           value={form.servicio}
           onChange={handleChange}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600"
           placeholder={t.form.servicioPlaceholder}
         />
       </div>
@@ -103,7 +114,7 @@ export default function ContactForm() {
           type="date"
           value={form.fecha}
           onChange={handleChange}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600"
         />
       </div>
 
@@ -113,21 +124,27 @@ export default function ContactForm() {
         </label>
         <textarea
           id="detalles"
+          ref={detallesRef}
+          required
+          aria-invalid={falta("detalles")}
+          aria-describedby={falta("detalles") ? "form-error" : undefined}
           name="detalles"
           rows={4}
           value={form.detalles}
           onChange={handleChange}
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600"
           placeholder={t.form.detallesPlaceholder}
         />
       </div>
 
-      {error && <p className="sm:col-span-2 text-sm text-red-600">{error}</p>}
+      <p id="form-error" role="alert" className="text-sm font-medium text-red-700 empty:hidden sm:col-span-2">
+        {error}
+      </p>
 
       <div className="sm:col-span-2">
         <button
           type="submit"
-          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105"
+          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg transition-transform hover:scale-105"
         >
           <WhatsAppIcon className="h-5 w-5" />
           {t.form.submit}

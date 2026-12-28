@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/lib/language-context";
 import Reveal3D from "@/components/fx/Reveal3D";
@@ -8,31 +8,47 @@ import Tilt from "@/components/fx/Tilt";
 
 const INITIAL = 9;
 
+// Ancho real al que se dibuja cada foto. La tarjeta mide 4:5 y recorta lo que sobra,
+// así que una foto apaisada se dibuja más ancha que su tarjeta.
+function cardSizes(ratio) {
+  const f = Math.max(1, ratio / 0.8).toFixed(2);
+  return [
+    `(min-width: 1152px) calc(355px * ${f})`,
+    `(min-width: 1024px) calc((100vw - 88px) / 3 * ${f})`,
+    `(min-width: 640px) calc((100vw - 64px) / 2 * ${f})`,
+    `calc((100vw - 40px) * ${f})`,
+  ].join(", ");
+}
+
 export default function Gallery({ items = [] }) {
   const { t, lang } = useLanguage();
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(-1);
+  const dialogRef = useRef(null);
+  const isOpen = open >= 0;
 
   const visible = showAll ? items : items.slice(0, INITIAL);
   const close = useCallback(() => setOpen(-1), []);
   const move = useCallback((d) => setOpen((i) => (i + d + items.length) % items.length), [items.length]);
 
+  // <dialog> nativo: retiene el foco dentro, se cierra con Escape y lo devuelve a la foto al salir
   useEffect(() => {
-    if (open < 0) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") close();
-      if (e.key === "ArrowRight") move(1);
-      if (e.key === "ArrowLeft") move(-1);
-    };
-    document.addEventListener("keydown", onKey);
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    dialog.showModal();
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
+      dialog.close();
       document.body.style.overflow = "";
     };
-  }, [open, close, move]);
+  }, [isOpen]);
 
-  const current = open >= 0 ? items[open] : null;
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowRight") move(1);
+    if (e.key === "ArrowLeft") move(-1);
+  };
+
+  const current = isOpen ? items[open] : null;
 
   return (
     <section id="trabajos" className="relative overflow-hidden bg-white py-24">
@@ -63,7 +79,7 @@ export default function Gallery({ items = [] }) {
                       src={item.src}
                       alt={item.alt[lang]}
                       fill
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      sizes={cardSizes(item.ratio)}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/85 to-transparent p-5 pt-16 text-left text-sm font-semibold text-white">
@@ -96,35 +112,50 @@ export default function Gallery({ items = [] }) {
         )}
       </div>
 
-      {current && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={current.caption[lang]}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/95 p-4"
-          onClick={close}
-        >
-          <div className="relative h-[80vh] w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
-            <Image src={current.src} alt={current.alt[lang]} fill sizes="100vw" className="object-contain" />
-          </div>
-          <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-center text-sm font-medium text-white">
-            {current.caption[lang]} · {open + 1}/{items.length}
-          </p>
-          <button type="button" onClick={close} aria-label={t.gallery.close} className="absolute top-5 right-5 h-11 w-11 rounded-full bg-white text-xl text-stone-900">
-            ✕
-          </button>
-          {items.length > 1 && (
-            <>
-              <button type="button" onClick={(e) => { e.stopPropagation(); move(-1); }} aria-label={t.gallery.prev} className="absolute top-1/2 left-4 h-12 w-12 -translate-y-1/2 rounded-full bg-white/15 text-2xl text-white hover:bg-white/25">
-                ‹
-              </button>
-              <button type="button" onClick={(e) => { e.stopPropagation(); move(1); }} aria-label={t.gallery.next} className="absolute top-1/2 right-4 h-12 w-12 -translate-y-1/2 rounded-full bg-white/15 text-2xl text-white hover:bg-white/25">
-                ›
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <dialog
+        ref={dialogRef}
+        aria-label={t.gallery.title}
+        onClose={close}
+        onKeyDown={onKeyDown}
+        onClick={close}
+        className="h-dvh max-h-none w-screen max-w-none items-center justify-center bg-stone-950/95 p-4 open:flex"
+      >
+        {current && (
+          <>
+            <div className="relative h-[80vh] w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
+              {current.type === "image" ? (
+                <Image
+                  src={current.src}
+                  alt={current.alt[lang]}
+                  fill
+                  sizes={`min(100vw, ${Math.round(80 * current.ratio)}vh)`}
+                  className="object-contain"
+                />
+              ) : (
+                <video key={current.src} className="h-full w-full object-contain" controls playsInline>
+                  <source src={current.src} />
+                </video>
+              )}
+            </div>
+            <p aria-live="polite" className="absolute inset-x-4 bottom-6 text-center text-sm font-medium text-white">
+              {current.caption[lang]} · {open + 1}/{items.length}
+            </p>
+            <button type="button" onClick={close} aria-label={t.gallery.close} className="absolute top-5 right-5 h-11 w-11 rounded-full bg-white text-xl text-stone-900">
+              ✕
+            </button>
+            {items.length > 1 && (
+              <>
+                <button type="button" onClick={(e) => { e.stopPropagation(); move(-1); }} aria-label={t.gallery.prev} className="absolute top-1/2 left-4 h-12 w-12 -translate-y-1/2 rounded-full bg-stone-950/60 text-2xl text-white hover:bg-stone-800">
+                  ‹
+                </button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); move(1); }} aria-label={t.gallery.next} className="absolute top-1/2 right-4 h-12 w-12 -translate-y-1/2 rounded-full bg-stone-950/60 text-2xl text-white hover:bg-stone-800">
+                  ›
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </dialog>
     </section>
   );
 }

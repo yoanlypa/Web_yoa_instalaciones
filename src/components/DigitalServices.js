@@ -24,7 +24,11 @@ export function DigitalServiceCards({ dark = false }) {
           } ${item.soon ? "opacity-80" : ""}`}
         >
           {item.soon && (
-            <span className="absolute top-4 right-4 rounded-full bg-brand-400/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-brand-500 uppercase">
+            <span
+              className={`absolute top-4 right-4 rounded-full bg-brand-400/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${
+                dark ? "text-brand-300" : "text-brand-900"
+              }`}
+            >
               {t.digital.soon}
             </span>
           )}

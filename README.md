@@ -24,14 +24,24 @@ src/lib/site-config.js
 
 - **`whatsappNumber`**: número en formato internacional sin espacios ni `+`
   (ej. `34600000000`). Se usa para generar el enlace `wa.me`.
-- **`instagramUrl` / `facebookUrl`**: aún tienen placeholders, hay que
-  sustituirlos por los enlaces reales.
+- **`instagramUrl` / `facebookUrl`**: enlaces a las redes. Si `facebookUrl`
+  está vacío, su icono no se muestra.
 - **`services`**: lista de servicios mostrados en la sección "Servicios".
 - **`gallery`**: fotos/vídeos de trabajos realizados. Las imágenes viven en
   `public/images/trabajos/` (también admite vídeos, con `type: "video"`).
 
 El texto de la sección "Sobre mí" (`src/components/About.js`) es un
 placeholder editable — personalízalo con tu experiencia real.
+
+### Banner 3D y rendimiento
+
+- `HeroScene.js` enseña de entrada una imagen fija (`src/assets/hero/`) y, con
+  la página ya cargada, la cambia por la escena 3D (`three/AssemblyScene.js`).
+- La escena solo dibuja con scroll o ratón y se detiene tras unos segundos.
+- Sin tarjeta gráfica, con ahorro de datos o con "reducir movimiento" activado,
+  se quedan las imágenes fijas, una por fase. Si cambias el mueble de la escena,
+  hay que volver a capturar esas tres imágenes.
+- Las fotos de trabajos se sirven solas al tamaño justo según su proporción.
 
 ### Formulario de contacto
 
